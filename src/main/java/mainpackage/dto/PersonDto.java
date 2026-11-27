@@ -13,6 +13,4 @@ public class PersonDto {
     @Email
     private String email;
 
-
-
 }

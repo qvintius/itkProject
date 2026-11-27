@@ -3,7 +3,6 @@ package mainpackage.controller;
 import jakarta.validation.Valid;
 import mainpackage.domain.StatusTask;
 import mainpackage.domain.Task;
-import mainpackage.dto.Filter;
 import mainpackage.dto.IdsDto;
 import mainpackage.dto.TaskDto;
 import mainpackage.service.TaskService;
@@ -39,16 +38,13 @@ public class TaskController {
 
     //поиск всех сущностей
     @GetMapping
-    public ResponseEntity<List<Task>> getAll(@RequestBody(required = false) Filter filter) {
-        Integer pageNumber = filter != null && filter.pageNumber() != null ? filter.pageNumber() : 0;
-        Integer pageSize = filter != null && filter.pageSize() != null ? filter.pageSize() : 3;
-        Pageable pageable = Pageable.ofSize(pageSize).withPage(pageNumber);
+    public ResponseEntity<List<Task>> getAll(@RequestBody(required = false) Pageable pageable) {
 
         List<Task> tasks = taskService.findAll(pageable);
         return ResponseEntity.ok().body(tasks);
     }
 
-    //поbcr id
+    //поиск по id
     @GetMapping("/{id}")
     public ResponseEntity<Task> getById(@PathVariable("id") Long id) {
         Task task = taskService.findById(id);
