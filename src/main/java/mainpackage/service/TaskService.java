@@ -8,6 +8,8 @@ import mainpackage.domain.Person;
 import mainpackage.domain.StatusTask;
 import mainpackage.domain.Task;
 import mainpackage.dto.IdsDto;
+import mainpackage.outbox.enums.RetryableTaskType;
+import mainpackage.outbox.service.RetryableTaskService;
 import mainpackage.repo.PersonRepo;
 import mainpackage.repo.TaskRepo;
 import org.modelmapper.ModelMapper;
@@ -33,14 +35,13 @@ public class TaskService {
     private final RedisTemplate<String, Object> redisTemplate;
     private final KafkaTemplate<String, Object> kafkaTemplate;
     private final ApplicationEventPublisher eventPublisher;
+    private final RetryableTaskService retryableTaskService;
     @Value("${cache.prefix.tasks}")
     private String CACHE_PREFIX;
     @Value("${cache.prefix.people}")
     private String CACHE_PREFIX_PEOPLE;
     @Value("${cache.ttl}")
     private Long ttl;
-
-
 
     public List<Task> findAll(Pageable pageable) {
          List<Task> tasks = taskRepo.findAllByFilter(pageable);
@@ -58,10 +59,11 @@ public class TaskService {
         return task;
     }
 
-
     @Transactional
     public void save(Task task) {
         Task taskFromDb = taskRepo.save(task);
+        retryableTaskService.createRetryableTask(task, RetryableTaskType.SEND_CREATE_ANALYTIC_REQUEST);
+        retryableTaskService.createRetryableTask(task, RetryableTaskType.SEND_CREATE_NOTIFICATION_REQUEST);
         redisTemplate.opsForValue().set(CACHE_PREFIX + taskFromDb.getId(), task, ttl, TimeUnit.MINUTES);
         eventPublisher.publishEvent(task);
     }
